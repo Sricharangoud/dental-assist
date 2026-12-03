@@ -1,0 +1,22 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local generated data & indexes (rebuilt at startup / seed time)
+data/rcm_denials.db
+data/faiss_index/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

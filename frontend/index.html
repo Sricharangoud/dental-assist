@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RCM Denial Insight Assistant</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fa;
+      --surface: #ffffff;
+      --border: #dce3ec;
+      --text: #14213d;
+      --muted: #5a6a85;
+      --primary: #0f52ba;
+      --primary-hover: #0a3d8f;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --ok: #067647;
+      --ok-bg: #ecfdf3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .banner {
+      background: #14213d;
+      color: #ffffff;
+      text-align: center;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 17px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      background: #eef3fb;
+      color: var(--primary);
+      border: 1px solid #cdddf7;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .result-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f9fbfd;
+    }
+    .result-box h3 { margin: 0 0 8px; font-size: 15px; }
+    .result-field { margin-bottom: 10px; font-size: 14px; }
+    .result-field strong { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .error-msg {
+      color: var(--danger);
+      background: var(--danger-bg);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="banner">SYNTHETIC DATA ONLY — NO REAL PATIENT PHI — FOR DEMONSTRATION PURPOSES</div>
+  <div id="root"></div>
+
+  <script>
+    const e = React.createElement;
+    const { useState, useEffect } = React;
+
+    const PRESETS = [
+      { code: "CARC 197", reason: "Precertification/authorization/notification absent for outpatient MRI." },
+      { code: "CARC 29", reason: "The time limit for filing has expired beyond 180 days." },
+      { code: "CARC 50", reason: "Service deemed not medically necessary per payer LCD policy." },
+      { code: "CARC 18", reason: "Exact duplicate claim submitted for the same date of service." },
+      { code: "UNKNOWN-999", reason: "Quantum flux capacitor calibration rejected." }
+    ];
+
+    function App() {
+      const [denialCode, setDenialCode] = useState("CARC 197");
+      const [reasonText, setReasonText] = useState("Precertification/authorization/notification absent for outpatient MRI.");
+      const [loading, setLoading] = useState(false);
+      const [explanation, setExplanation] = useState(null);
+      const [error, setError] = useState("");
+      const [anomalies, setAnomalies] = useState([]);
+      const [rates, setRates] = useState([]);
+      const [payerFilter, setPayerFilter] = useState("");
+
+      useEffect(() => {
+        fetch("/anomalies")
+          .then(r => r.ok ? r.json() : [])
+          .then(setAnomalies)
+          .catch(() => {});
+        loadRates("");
+      }, []);
+
+      function loadRates(payer) {
+        const qs = payer ? `?payer=${encodeURIComponent(payer)}&limit=15` : "?limit=15";
+        fetch(`/analytics/denial-rates${qs}`)
+          .then(r => r.ok ? r.json() : [])
+          .then(setRates)
+          .catch(() => {});
+      }
+
+      async function handleExplain(ev) {
+        ev.preventDefault();
+        setLoading(true);
+        setError("");
+        setExplanation(null);
+        try {
+          const res = await fetch("/explain", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ denial_code: denialCode, reason_text: reasonText })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setError(data.detail || "Request failed");
+          } else {
+            setExplanation(data);
+          }
+        } catch (err) {
+          setError("Network error calling /explain");
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      return e("div", { className: "container" },
+        e("header", null,
+          e("h1", null, "RCM Denial Insight Assistant"),
+          e("p", null, "RAG-grounded claim denial explanations & SQL weekly anomaly detection")
+        ),
+        e("div", { className: "grid" },
+          e("div", null,
+            e("div", { className: "card" },
+              e("h2", null, "Explain Claim Denial (RAG)"),
+              e("div", { className: "presets" },
+                PRESETS.map((p, idx) =>
+                  e("button", {
+                    key: idx,
+                    type: "button",
+                    className: "preset-btn",
+                    onClick: () => { setDenialCode(p.code); setReasonText(p.reason); }
+                  }, p.code)
+                )
+              ),
+              e("form", { onSubmit: handleExplain },
+                e("label", null, "Denial Code"),
+                e("input", {
+                  value: denialCode,
+                  onChange: ev => setDenialCode(ev.target.value),
+                  required: true
+                }),
+                e("label", null, "Denial Reason Text"),
+                e("textarea", {
+                  value: reasonText,
+                  onChange: ev => setReasonText(ev.target.value),
+                  required: true
+                }),
+                e("button", { className: "btn", type: "submit", disabled: loading },
+                  loading ? "Analyzing..." : "Explain Denial"
+                )
+              ),
+              error && e("div", { className: "error-msg" }, error),
+              explanation && e("div", { className: "result-box" },
+                e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 } },
+                  e("span", {
+                    className: `badge ${explanation.needs_human_review ? "badge-warn" : "badge-ok"}`
+                  }, explanation.category),
+                  explanation.confidence !== null && e("span", { style: { fontSize: 12, color: "#5a6a85" } },
+                    `Confidence: ${(explanation.confidence * 100).toFixed(1)}%`
+                  )
+                ),
+                e("div", { className: "result-field" },
+                  e("strong", null, "Root Cause"),
+                  e("span", null, explanation.root_cause)
+                ),
+                e("div", { className: "result-field" },
+                  e("strong", null, "Recommended Action"),
+                  e("span", null, explanation.recommended_action)
+                ),
+                e("div", { className: "result-field" },
+                  e("strong", null, "Sources"),
+                  e("span", null, (explanation.sources || []).join(", ") || "None")
+                )
+              )
+            )
+          ),
+          e("div", null,
+            e("div", { className: "card" },
+              e("h2", null, "Payer Anomalies (> Mean + 2 Std)"),
+              anomalies.length === 0
+                ? e("p", { style: { color: "#5a6a85", fontSize: 13 } }, "No anomalous payer weeks detected.")
+                : e("table", null,
+                    e("thead", null,
+                      e("tr", null,
+                        e("th", null, "Payer"),
+                        e("th", null, "Week"),
+                        e("th", null, "Rate"),
+                        e("th", null, "Z-Score")
+                      )
+                    ),
+                    e("tbody", null,
+                      anomalies.map((a, idx) =>
+                        e("tr", { key: idx },
+                          e("td", null, e("strong", null, a.payer)),
+                          e("td", null, a.week_start),
+                          e("td", null, e("span", { className: "badge badge-danger" }, `${(a.weekly_denial_rate * 100).toFixed(1)}%`)),
+                          e("td", null, a.z_score)
+                        )
+                      )
+                    )
+                  )
+            ),
+            e("div", { className: "card" },
+              e("h2", null, "Weekly Denial Rates (Top 15)"),
+              e("select", {
+                value: payerFilter,
+                onChange: ev => { setPayerFilter(ev.target.value); loadRates(ev.target.value); }
+              },
+                e("option", { value: "" }, "All Payers"),
+                ["Aetna", "BlueCross", "Cigna", "UnitedHealthcare", "Medicare", "Medicaid"].map(p =>
+                  e("option", { key: p, value: p }, p)
+                )
+              ),
+              e("table", null,
+                e("thead", null,
+                  e("tr", null,
+                    e("th", null, "Payer"),
+                    e("th", null, "Dept"),
+                    e("th", null, "Week"),
+                    e("th", null, "Rate")
+                  )
+                ),
+                e("tbody", null,
+                  rates.map((r, idx) =>
+                    e("tr", { key: idx },
+                      e("td", null, r.payer),
+                      e("td", null, r.department),
+                      e("td", null, r.week_start),
+                      e("td", null, `${(r.denial_rate * 100).toFixed(1)}% (${r.denied_claims}/${r.total_claims})`)
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(e(App));
+  </script>
+</body>
+</html>
